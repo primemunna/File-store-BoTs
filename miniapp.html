@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Language" content="en-US" />
+  <title>Watch & Earn — Files Store BoT</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Monetag Telegram Mini App Ad SDK -->
+  <script src='//libtl.com/sdk.js' data-zone='10602180' data-sdk='show_10602180'></script>
+
+  <!-- Firebase Realtime Database SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-top: #eff6ff;
+      --bg-bottom: #dbeafe;
+      --card: #ffffff;
+      --blue-50: #eff6ff;
+      --blue-100: #dbeafe;
+      --blue-200: #bfdbfe;
+      --blue-500: #3b82f6;
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --green: #16a34a;
+      --red: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 14px 14px 86px 14px;
+      overflow-x: hidden;
+    }
+
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35); transform: scale(1); }
+      50% { box-shadow: 0 10px 28px rgba(37, 99, 235, 0.55); transform: scale(1.015); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1.5px solid var(--blue-200);
+      border-radius: 18px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
+      animation: fadeSlideUp 0.35s ease both;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2.5px solid var(--blue-600);
+      background: var(--blue-100);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--blue-700);
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2);
+    }
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .user-meta {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .user-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-username {
+      font-size: 12px;
+      color: var(--blue-600);
+      font-weight: 600;
+    }
+    .coin-badge {
+      background: linear-gradient(135deg, var(--blue-600), var(--blue-700));
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    /* Page Sections */
+    .page {
+      display: none;
+      animation: fadeSlideUp 0.3s ease both;
+    }
+    .page.active {
+      display: block;
+    }
+
+    /* White Card */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--blue-200);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.10);
+    }
+
+    .hero-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--blue-500), var(--blue-700));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin: 0 auto 10px auto;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--blue-50);
+      border: 1.5px solid var(--blue-200);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      transition: transform 0.2s ease;
+    }
+    .stat-box:active { transform: scale(0.97); }
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--blue-700);
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* 4-Step Progress Line Bar */
+    .progress-section {
+      background: var(--blue-50);
+      border: 1.5px solid var(--blue-200);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue-700);
+      margin-bottom: 10px;
+    }
+    .line-bar-wrap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .line-segment {
+      height: 13px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: all 0.4s ease;
+    }
+    .line-segment.active {
+      background: linear-gradient(90deg, #2563eb, #60a5fa, #2563eb);
+      background-size: 200% 100%;
+      animation: shimmer 2s linear infinite;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.45);
+    }
+    .progress-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      font-weight: 500;
+    }
+
+    /* Timer / Status Box */
+    .status-box {
+      background: #ffffff;
+      border: 1.5px solid var(--blue-200);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 16px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-main);
+      transition: all 0.25s ease;
+    }
+    .status-box.warn {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--red);
+      animation: popIn 0.25s ease;
+    }
+    .status-box.success {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: var(--green);
+      animation: popIn 0.25s ease;
+    }
+    .timer-bar-bg {
+      width: 100%;
+      height: 9px;
+      background: var(--blue-100);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .timer-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue-500), var(--blue-700));
+      border-radius: 999px;
+      transition: width 0.35s linear;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      margin-bottom: 10px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; animation: none !important; }
+
+    .btn-watch {
+      background: linear-gradient(135deg, var(--blue-500), var(--blue-700));
+      color: #ffffff;
+      animation: pulseGlow 2.4s infinite;
+    }
+    .btn-bot {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+      display: none;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35);
+      animation: popIn 0.3s ease;
+    }
+    .server-tag {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* ==========================================
+       LEADERBOARD PAGE STYLES
+    ========================================== */
+    .lb-top-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--blue-50);
+      border: 1.5px solid var(--blue-200);
+      padding: 6px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+    .lb-tab-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--blue-700);
+      transition: all 0.25s ease;
+    }
+    .lb-tab-btn.active {
+      background: linear-gradient(135deg, var(--blue-500), var(--blue-700));
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding-right: 2px;
+      margin-bottom: 14px;
+    }
+    .lb-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      border-radius: 14px;
+      padding: 10px 12px;
+      animation: fadeSlideUp 0.25s ease both;
+    }
+    .lb-item.me {
+      background: #dbeafe;
+      border: 1.5px solid var(--blue-600);
+    }
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .rank-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1.5px solid var(--blue-300, #93c5fd);
+      color: var(--blue-700);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rank-1 { background: #fef08a; border-color: #eab308; color: #854d0e; font-size: 16px; }
+    .rank-2 { background: #e2e8f0; border-color: #94a3b8; color: #334155; font-size: 16px; }
+    .rank-3 { background: #fed7aa; border-color: #f97316; color: #9a3412; font-size: 16px; }
+
+    .lb-user {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .lb-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-uname {
+      font-size: 11px;
+      color: var(--blue-600);
+      font-weight: 600;
+    }
+    .lb-score {
+      background: #ffffff;
+      border: 1px solid var(--blue-200);
+      color: var(--blue-700);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Own Rank Card */
+    .my-rank-card {
+      background: linear-gradient(135deg, var(--blue-600), var(--blue-700));
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      animation: popIn 0.3s ease;
+    }
+    .my-rank-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .my-rank-num {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      padding: 6px 11px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .my-rank-info div:first-child {
+      font-size: 11px;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+    .my-rank-info div:last-child {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .my-rank-score {
+      background: #ffffff;
+      color: var(--blue-700);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .loader-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 10px;
+      color: var(--blue-700);
+      font-weight: 600;
+      font-size: 13px;
+      gap: 10px;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--blue-200);
+      border-top-color: var(--blue-600);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      background: #ffffff;
+      border: 1.5px solid var(--blue-200);
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px;
+      gap: 6px;
+      box-shadow: 0 10px 28px rgba(37, 99, 235, 0.16);
+      z-index: 50;
+    }
+    .nav-btn {
+      border: none;
+      border-radius: 13px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, var(--blue-500), var(--blue-700));
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar: Telegram User Photo & Username -->
+  <div class="topbar">
+    <div class="user-info">
+      <div id="avatarContainer" class="avatar">U</div>
+      <div class="user-meta">
+        <div id="userFullName" class="user-name">Telegram User</div>
+        <div id="userHandle" class="user-username">@username</div>
+      </div>
+    </div>
+    <div class="coin-badge">🪙 <span id="coinBalance">0</span> Coins</div>
+  </div>
+
+  <!-- PAGE 1: WATCH & EARN -->
+  <div id="pageWatch" class="page active">
+    <div class="card">
+      <div class="hero-icon">🎬</div>
+      <div class="title">Watch & Earn Coins</div>
+      <div class="subtitle">Watch 4 Ads (13s each) to claim 1 Coin!</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div id="totalAds" class="stat-val">0</div>
+          <div class="stat-label">Total Ads Watched</div>
+        </div>
+        <div class="stat-box">
+          <div id="totalEarned" class="stat-val">0</div>
+          <div class="stat-label">Coins Earned from Ads</div>
+        </div>
+      </div>
+
+      <!-- 4-Ad Progress Line Bar -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>Ad Progress Bar</span>
+          <span id="progressLabel">0 / 4 Ads</span>
+        </div>
+        <div class="line-bar-wrap">
+          <div id="seg1" class="line-segment"></div>
+          <div id="seg2" class="line-segment"></div>
+          <div id="seg3" class="line-segment"></div>
+          <div id="seg4" class="line-segment"></div>
+        </div>
+        <div id="progressNote" class="progress-note">Watch 4 ads to fill the bar & claim 1 Coin in the bot!</div>
+      </div>
+
+      <!-- Watch Timer & Status -->
+      <div id="statusBox" class="status-box">
+        <div id="statusText">Click <b>Watch Ad Now</b> below and stay for at least <b>13 seconds</b>.</div>
+        <div id="timerBarBg" class="timer-bar-bg">
+          <div id="timerBarFill" class="timer-bar-fill"></div>
+        </div>
+      </div>
+
+      <button id="watchBtn" class="btn btn-watch" onclick="startWatchAd()">▶️ Watch Ad Now</button>
+      <button id="goToBotBtn" class="btn btn-bot" onclick="goToBot()">🤖 Go to Bot</button>
+      <div class="server-tag">🇺🇸 Server Region: USA (en-US) • Min Watch Time: 13s</div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: LEADERBOARD -->
+  <div id="pageLeaderboard" class="page">
+    <div class="card">
+      <div class="title" style="margin-bottom: 12px;">🏆 Top 20 Leaderboard</div>
+
+      <!-- Top 2 Buttons: Referrals & Ads Watch -->
+      <div class="lb-top-tabs">
+        <button id="lbBtnRef" class="lb-tab-btn active" onclick="switchLeaderboardTab('referrals')">👥 Referrals</button>
+        <button id="lbBtnAds" class="lb-tab-btn" onclick="switchLeaderboardTab('ads')">📺 Ads Watch</button>
+      </div>
+
+      <!-- Leaderboard List -->
+      <div id="lbList" class="lb-list">
+        <div class="loader-box">
+          <div class="spinner"></div>
+          <span>Loading leaderboard...</span>
+        </div>
+      </div>
+
+      <!-- Bottom Own Rank Card -->
+      <div id="myRankCard" class="my-rank-card">
+        <div class="my-rank-left">
+          <div id="myRankNum" class="my-rank-num">#-</div>
+          <div class="my-rank-info">
+            <div>Your Current Rank</div>
+            <div id="myRankName">Loading...</div>
+          </div>
+        </div>
+        <div id="myRankScore" class="my-rank-score">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button id="navWatch" class="nav-btn active" onclick="switchPage('watch')">🎬 Watch & Earn</button>
+    <button id="navLb" class="nav-btn" onclick="switchPage('leaderboard')">🏆 Leaderboard</button>
+  </div>
+
+  <script>
+    // ==========================================
+    // FIREBASE CONFIGURATION
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCinJ9AjjQpkqGGCODGoVkzS5o820nszZ0",
+      authDomain: "bot-rocket.firebaseapp.com",
+      databaseURL: "https://bot-rocket-default-rtdb.firebaseio.com",
+      projectId: "bot-rocket",
+      storageBucket: "bot-rocket.firebasestorage.app",
+      messagingSenderId: "330551182733",
+      appId: "1:330551182733:web:650411eff174b6d99929c4"
+    };
+
+    let db = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+    } catch (e) {
+      console.warn("Firebase init warning:", e);
+    }
+
+    // ==========================================
+    // TELEGRAM MINI APP INITIALIZATION
+    // ==========================================
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try {
+        tg.setHeaderColor("#eff6ff");
+        tg.setBackgroundColor("#dbeafe");
+      } catch (e) {}
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+
+    const userId = String((tgUser && tgUser.id) || params.get("uid") || "");
+    const firstName = (tgUser && tgUser.first_name) ? tgUser.first_name : "User";
+    const lastName = (tgUser && tgUser.last_name) ? tgUser.last_name : "";
+    const fullName = `${firstName} ${lastName}`.trim();
+    const username = (tgUser && tgUser.username) ? tgUser.username : (params.get("uname") || "");
+    const photoUrl = (tgUser && tgUser.photo_url) ? tgUser.photo_url : "";
+
+    // Determine Bot Backend API Base URL
+    const apiParam = params.get("api");
+    const API_BASE = apiParam
+      ? apiParam.replace(/\/+$/, "")
+      : (window.location.origin.startsWith("http") ? window.location.origin : "");
+
+    // Populate Top Bar
+    document.getElementById("userFullName").textContent = fullName || "Telegram User";
+    document.getElementById("userHandle").textContent = username ? `@${username}` : (userId ? `ID: ${userId}` : "Guest");
+
+    const avatarEl = document.getElementById("avatarContainer");
+    if (photoUrl) {
+      avatarEl.innerHTML = `<img src="${photoUrl}" alt="User" onerror="this.remove();" />`;
+    } else {
+      avatarEl.textContent = (fullName[0] || "U").toUpperCase();
+    }
+
+    // ==========================================
+    // STATS STATE & RENDER
+    // ==========================================
+    let currentStats = {
+      ads_progress: 0,
+      total_ads_watched: 0,
+      total_coins_earned: 0,
+      coin_balance: 0
+    };
+
+    function renderStats(data) {
+      const d = data || {};
+      currentStats = {
+        ads_progress: Number(d.ads_progress ?? currentStats.ads_progress ?? 0),
+        total_ads_watched: Number(d.total_ads_watched ?? currentStats.total_ads_watched ?? 0),
+        total_coins_earned: Number(d.total_coins_earned ?? currentStats.total_coins_earned ?? 0),
+        coin_balance: Number(d.coin_balance ?? currentStats.coin_balance ?? 0)
+      };
+
+      document.getElementById("totalAds").textContent = currentStats.total_ads_watched;
+      document.getElementById("totalEarned").textContent = currentStats.total_coins_earned;
+      document.getElementById("coinBalance").textContent = currentStats.coin_balance;
+
+      const filled = Math.min(currentStats.ads_progress, 4);
+      document.getElementById("progressLabel").textContent = `${filled} / 4 Ads`;
+
+      for (let i = 1; i <= 4; i++) {
+        const seg = document.getElementById(`seg${i}`);
+        if (i <= filled) seg.classList.add("active");
+        else seg.classList.remove("active");
+      }
+
+      if (currentStats.ads_progress >= 4) {
+        document.getElementById("progressNote").textContent = "✅ Bar full! Go to Bot and click Claim 1 Coin!";
+      } else {
+        document.getElementById("progressNote").textContent = `Watch ${4 - filled} more ad(s) to claim 1 Coin in the bot.`;
+      }
+    }
+
+    async function loadInitialStats() {
+      if (!userId) return;
+
+      // 1. Fetch from Bot Backend API
+      if (API_BASE) {
+        try {
+          const res = await fetch(`${API_BASE}/api/user_stats?uid=${encodeURIComponent(userId)}`);
+          const json = await res.json();
+          if (json && json.ok) {
+            renderStats(json);
+          }
+        } catch (e) {
+          console.warn("API stats fetch warning:", e);
+        }
+      }
+
+      // 2. Also listen to Firebase safely
+      if (db) {
+        try {
+          db.ref(`users/${userId}/watch_earn`).on("value", (snap) => {
+            const val = snap.val();
+            if (val) {
+              renderStats({
+                ads_progress: Math.max(Number(val.ads_progress || 0), currentStats.ads_progress),
+                total_ads_watched: Math.max(Number(val.total_ads_watched || 0), currentStats.total_ads_watched),
+                total_coins_earned: Math.max(Number(val.total_coins_earned || 0), currentStats.total_coins_earned),
+                coin_balance: Number(val.coin_balance ?? currentStats.coin_balance)
+              });
+            }
+          }, () => {});
+        } catch (e) {}
+      }
+    }
+
+    loadInitialStats();
+
+    // ==========================================
+    // 13-SECOND ANTI-EARLY-BACK AD WATCH LOGIC
+    // ==========================================
+    const MIN_WATCH_SECONDS = 13;
+    let isWatching = false;
+    let watchCancelled = false;
+    let countdownInterval = null;
+    let secondsElapsed = 0;
+    let adPromiseDone = false;
+
+    function setStatus(htmlText, mode = "") {
+      const box = document.getElementById("statusBox");
+      box.className = "status-box" + (mode ? ` ${mode}` : "");
+      document.getElementById("statusText").innerHTML = htmlText;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (isWatching && document.visibilityState === "hidden" && secondsElapsed < MIN_WATCH_SECONDS) {
+        cancelEarlyWatch("You left before 13 seconds! Ad was NOT counted.");
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (isWatching && secondsElapsed < MIN_WATCH_SECONDS) {
+        cancelEarlyWatch("Returned before 13 seconds! Ad was NOT counted.");
+      }
+    });
+
+    function cancelEarlyWatch(reason) {
+      isWatching = false;
+      watchCancelled = true;
+      if (countdownInterval) clearInterval(countdownInterval);
+      document.getElementById("timerBarBg").style.display = "none";
+      document.getElementById("watchBtn").disabled = false;
+      setStatus(`❌ ${reason}`, "warn");
+    }
+
+    function startWatchAd() {
+      if (isWatching) return;
+
+      isWatching = true;
+      watchCancelled = false;
+      secondsElapsed = 0;
+      adPromiseDone = false;
+
+      const watchBtn = document.getElementById("watchBtn");
+      const goToBotBtn = document.getElementById("goToBotBtn");
+      const timerBg = document.getElementById("timerBarBg");
+      const timerFill = document.getElementById("timerBarFill");
+
+      watchBtn.disabled = true;
+      goToBotBtn.style.display = "none";
+      timerBg.style.display = "block";
+      timerFill.style.width = "0%";
+
+      setStatus(`⏳ Watching ad... Stay for <b>${MIN_WATCH_SECONDS}s</b> (Leaving early will NOT count)`);
+
+      // Trigger Monetag Ad SDK (USA en-US locale hint)
+      try {
+        if (typeof window.show_10602180 === "function") {
+          Promise.resolve(window.show_10602180({ ymid: userId || "guest", requestVar: "US_EN" }))
+            .then(() => { adPromiseDone = true; })
+            .catch(() => { adPromiseDone = true; });
+        } else {
+          adPromiseDone = true;
+        }
+      } catch (err) {
+        adPromiseDone = true;
+      }
+
+      countdownInterval = setInterval(() => {
+        if (watchCancelled) {
+          clearInterval(countdownInterval);
+          return;
+        }
+
+        secondsElapsed += 1;
+        const pct = Math.min(100, Math.round((secondsElapsed / MIN_WATCH_SECONDS) * 100));
+        timerFill.style.width = `${pct}%`;
+
+        const remaining = Math.max(0, MIN_WATCH_SECONDS - secondsElapsed);
+        if (remaining > 0) {
+          setStatus(`⏳ Watching ad... <b>${remaining}s</b> remaining. Do not go back before 13s!`);
+        } else if (secondsElapsed >= MIN_WATCH_SECONDS && adPromiseDone) {
+          clearInterval(countdownInterval);
+          completeAdWatch();
+        } else {
+          setStatus(`⏳ Finishing ad verification... Please wait.`);
+        }
+      }, 1000);
+    }
+
+    async function completeAdWatch() {
+      if (!isWatching || watchCancelled) return;
+      isWatching = false;
+
+      const watchBtn = document.getElementById("watchBtn");
+      const timerBg = document.getElementById("timerBarBg");
+
+      if (!userId) {
+        timerBg.style.display = "none";
+        watchBtn.disabled = false;
+        setStatus("❌ Open this Mini App from the Telegram Bot first.", "warn");
+        return;
+      }
+
+      setStatus("🔄 Saving your ad reward...");
+
+      let synced = false;
+      let errMsg = "Could not sync ad progress. Please try again.";
+
+      // 1. Primary Sync: Bot Backend API (Guaranteed Reliable)
+      if (API_BASE) {
+        try {
+          const resp = await fetch(`${API_BASE}/api/watch_complete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uid: userId })
+          });
+          const data = await resp.json();
+          if (resp.ok && data.ok) {
+            renderStats(data);
+            synced = true;
+          } else if (data && data.error) {
+            errMsg = data.error;
+          }
+        } catch (e) {
+          console.warn("Primary API sync error:", e);
+        }
+      }
+
+      // 2. Fallback / Secondary Sync: Firebase RTDB update() (No fragile transaction)
+      if (!synced && db) {
+        try {
+          const newProg = currentStats.ads_progress + 1;
+          const newTotal = currentStats.total_ads_watched + 1;
+          await db.ref(`users/${userId}/watch_earn`).update({
+            ads_progress: newProg,
+            total_ads_watched: newTotal,
+            total_coins_earned: currentStats.total_coins_earned,
+            coin_balance: currentStats.coin_balance,
+            username: username || "",
+            last_watch_ts: Date.now()
+          });
+          renderStats({
+            ads_progress: newProg,
+            total_ads_watched: newTotal
+          });
+          synced = true;
+        } catch (e) {
+          console.warn("Firebase fallback sync error:", e);
+        }
+      }
+
+      timerBg.style.display = "none";
+      watchBtn.disabled = false;
+
+      if (synced) {
+        setStatus("✅ <b>Ad Watched!</b> +1 added to your progress bar.<br>Click <b>Go to Bot</b> or watch another ad!", "success");
+        document.getElementById("goToBotBtn").style.display = "block";
+      } else {
+        setStatus(`❌ ${errMsg}`, "warn");
+      }
+    }
+
+    function goToBot() {
+      if (tg) {
+        tg.close();
+      } else {
+        window.close();
+      }
+    }
+
+    // ==========================================
+    // PAGE NAVIGATION & LEADERBOARD LOGIC
+    // ==========================================
+    let currentLbTab = "referrals";
+    let cachedLbData = null;
+
+    function switchPage(pageName) {
+      document.getElementById("pageWatch").classList.toggle("active", pageName === "watch");
+      document.getElementById("pageLeaderboard").classList.toggle("active", pageName === "leaderboard");
+      document.getElementById("navWatch").classList.toggle("active", pageName === "watch");
+      document.getElementById("navLb").classList.toggle("active", pageName === "leaderboard");
+
+      if (pageName === "leaderboard") {
+        fetchLeaderboard();
+      }
+    }
+
+    function switchLeaderboardTab(tab) {
+      currentLbTab = tab;
+      document.getElementById("lbBtnRef").classList.toggle("active", tab === "referrals");
+      document.getElementById("lbBtnAds").classList.toggle("active", tab === "ads");
+      renderLeaderboard();
+    }
+
+    async function fetchLeaderboard() {
+      const lbListEl = document.getElementById("lbList");
+      if (!cachedLbData) {
+        lbListEl.innerHTML = `<div class="loader-box"><div class="spinner"></div><span>Loading leaderboard...</span></div>`;
+      }
+
+      if (!API_BASE) {
+        lbListEl.innerHTML = `<div class="loader-box"><span>Leaderboard server unavailable.</span></div>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/leaderboard?uid=${encodeURIComponent(userId)}`);
+        const data = await res.json();
+        if (data && data.ok) {
+          cachedLbData = data;
+          renderLeaderboard();
+        } else {
+          lbListEl.innerHTML = `<div class="loader-box"><span>No leaderboard data found.</span></div>`;
+        }
+      } catch (e) {
+        lbListEl.innerHTML = `<div class="loader-box"><span>Could not load leaderboard. Please try again.</span></div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderLeaderboard() {
+      const lbListEl = document.getElementById("lbList");
+      if (!cachedLbData) return;
+
+      const isRef = currentLbTab === "referrals";
+      const list = isRef ? (cachedLbData.referral_top20 || []) : (cachedLbData.ads_top20 || []);
+      const myRank = isRef ? cachedLbData.my_referral_rank : cachedLbData.my_ads_rank;
+      const unitLabel = isRef ? "Referrals" : "Ads";
+
+      if (list.length === 0) {
+        lbListEl.innerHTML = `<div class="loader-box"><span>No users on the leaderboard yet.</span></div>`;
+      } else {
+        lbListEl.innerHTML = list.map((item, idx) => {
+          const rank = item.rank || (idx + 1);
+          const isMe = userId && String(item.user_id) === userId;
+          let badgeClass = "rank-badge";
+          let badgeContent = `#${rank}`;
+          if (rank === 1) { badgeClass += " rank-1"; badgeContent = "🥇"; }
+          else if (rank === 2) { badgeClass += " rank-2"; badgeContent = "🥈"; }
+          else if (rank === 3) { badgeClass += " rank-3"; badgeContent = "🥉"; }
+
+          const unameText = item.username ? `@${escapeHtml(item.username)}` : `ID: ${item.user_id}`;
+          return `
+            <div class="lb-item ${isMe ? "me" : ""}" style="animation-delay: ${Math.min(idx * 0.03, 0.35)}s">
+              <div class="lb-left">
+                <div class="${badgeClass}">${badgeContent}</div>
+                <div class="lb-user">
+                  <div class="lb-name">${escapeHtml(item.full_name || "User")}</div>
+                  <div class="lb-uname">${unameText}</div>
+                </div>
+              </div>
+              <div class="lb-score">${item.count} ${unitLabel}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Render Bottom Own Rank Card
+      if (myRank) {
+        document.getElementById("myRankNum").textContent = `#${myRank.rank}`;
+        document.getElementById("myRankName").textContent = myRank.username ? `@${myRank.username}` : (myRank.full_name || "You");
+        document.getElementById("myRankScore").textContent = `${myRank.count} ${unitLabel}`;
+      } else {
+        document.getElementById("myRankNum").textContent = "#-";
+        document.getElementById("myRankName").textContent = username ? `@${username}` : (fullName || "You");
+        document.getElementById("myRankScore").textContent = `0 ${unitLabel}`;
+      }
+    }
+  </script>
+</body>
+</html>
